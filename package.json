@@ -12,7 +12,8 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "test": "tsx --test \"tests/**/*.test.ts\"",
     "test:writer": "tsx scripts/test-writer.ts",
-    "reset:demo": "tsx scripts/reset-demo.ts"
+    "reset:demo": "tsx scripts/reset-demo.ts",
+    "test:hub": "tsx scripts/test-hub.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

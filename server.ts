@@ -1,3 +1,4 @@
+import { startSimulator } from "./src/server/simulator/simulator";
 import { createServer } from "http";
 import next from "next";
 import { WebSocketServer } from "ws";
@@ -38,5 +39,20 @@ app.prepare().then(() => {
 
  server.listen(port, "0.0.0.0", () => {
   console.log(`> Ready on http://0.0.0.0:${port} (${dev ? "dev" : "production"})`);
+    if (process.env.DISABLE_SIMULATOR !== "true") {
+        const sim = startSimulator("demo");
+            sim.onBall((matchId, r) => {
+            const b = r.ball;
+            console.log(`[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets}`);
+        });
+        const shutdown = () => {
+            sim.stop();
+            server.close(() => process.exit(0));
+            setTimeout(() => process.exit(0), 3000).unref();
+        };
+        process.on("SIGTERM", shutdown);
+        process.on("SIGINT", shutdown);
+    }
+    
 });
 });

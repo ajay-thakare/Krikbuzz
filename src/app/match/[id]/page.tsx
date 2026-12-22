@@ -1,0 +1,6 @@
+import MatchCentre from "@/components/MatchCentre";
+
+export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <MatchCentre matchId={id} />;
+}

@@ -10,7 +10,7 @@ function check(name: string, cond: boolean, detail?: unknown) {
   console.log(`${cond ? "PASS" : "FAIL"}  ${name}`);
   if (!cond) {
     failed++;
-    console.log("      ", JSON.stringify(detail).slice(0, 400));
+    console.log("      ", (JSON.stringify(detail) ?? "").slice(0, 400));
   }
 }
 

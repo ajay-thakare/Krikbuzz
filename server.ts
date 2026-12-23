@@ -4,6 +4,7 @@ import { createServer } from "http";
 import next from "next";
 import { WebSocketServer } from "ws";
 import { hub } from "./src/server/realtime/hub";
+import { repairGap } from "@/server/realtime/catchup";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = parseInt(process.env.PORT || "3000", 10);
@@ -43,7 +44,7 @@ app.prepare().then(() => {
 
     sim?.onBall((matchId, r) => {
       const b = r.ball;
-      const sent = hub.broadcast(matchId, b);
+      const sent = hub.broadcastBall(matchId, b, repairGap);
       hub.broadcast(matchId, {
         type: "scoreboard",
         seq: b.seq,

@@ -2,6 +2,7 @@ import type { IncomingMessage } from "http";
 import type { WebSocket } from "ws";
 import { hub } from "./hub";
 import prisma from "../db/prisma";
+import { catchUp } from "./catchup";
 
 export function parseConnectParams(rawUrl: string) {
   const url = new URL(rawUrl, "http://localhost");
@@ -31,9 +32,16 @@ export async function handleConnection(ws: WebSocket, req: IncomingMessage) {
     return ws.close(1011, "server error");
   }
 
-  hub.join(matchId, ws);
+    const session = hub.join(matchId, ws, since);
   ws.send(JSON.stringify({ type: "hello", matchId, since }));
   console.log(`[ws] connected matchId=${matchId} since=${since} (clients=${hub.stats().total})`);
   ws.on("close", () => console.log(`[ws] closed matchId=${matchId} (clients=${hub.stats().total})`));
   ws.on("error", (e) => console.error("[ws] socket error", e.message));
+
+  try {
+    await catchUp(session);
+  } catch (e) {
+    console.error("[ws] catch-up failed", e);
+    ws.close(1011, "catch-up failed");
+  }
 }

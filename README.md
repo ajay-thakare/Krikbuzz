@@ -34,3 +34,8 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+// run locally with $env:DISABLE_SIMULATOR="true"; npm run dev, so only Railway writes balls.
+
+<!-- The ~400 ms per ball is the transaction's own round trips (row lock, max(seq), insert, innings update, commit). trim those on Day 6 by keeping seq and the innings totals in the simulator's memory. It's still under 1 s, so it can wait. -->

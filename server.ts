@@ -41,9 +41,17 @@ app.prepare().then(() => {
     console.log(`> Ready on http://0.0.0.0:${port} (${dev ? "dev" : "production"})`);
   });
 
-  sim?.onBall((_matchId, r) => {
-    const b = r.ball;
-    console.log(`[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets}`);
+    sim?.onBall((matchId, r) => {
+      const b = r.ball;
+      const sent = hub.broadcast(matchId, b);
+      hub.broadcast(matchId, {
+        type: "scoreboard",
+        seq: b.seq,
+        innings: b.innings,
+        inningsComplete: r.inningsComplete,
+        scoreboard: r.scoreboard,
+      });
+      console.log(`[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets} -> ${sent} fans`);
   });
 
   const shutdown = () => {

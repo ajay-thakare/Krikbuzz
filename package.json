@@ -16,7 +16,8 @@
     "test:hub": "tsx scripts/test-hub.ts",
     "test:live": "tsx scripts/test-live.ts",
     "test:catchup": "tsx scripts/test-catchup.ts",
-    "test:race": "tsx scripts/test-race.ts"
+    "test:race": "tsx scripts/test-race.ts",
+    "test:predictions": "tsx scripts/test-predictions.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

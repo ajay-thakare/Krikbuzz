@@ -12,16 +12,15 @@ const port = parseInt(process.env.PORT || "3000", 10);
 const app = next({ dev });
 const handle = app.getRequestHandler();
 
-
 app.prepare().then(() => {
-    const upgradeHandler = app.getUpgradeHandler();
-    const server = createServer((req, res) => {
-        handle(req, res,);
+  const upgradeHandler = app.getUpgradeHandler();
+  const server = createServer((req, res) => {
+    handle(req, res);
   });
 
   const wss = new WebSocketServer({ noServer: true });
 
-    wss.on("connection", (ws, req) => {
+  wss.on("connection", (ws, req) => {
     void handleConnection(ws, req);
   });
   hub.startHeartbeat();
@@ -29,30 +28,37 @@ app.prepare().then(() => {
   server.on("upgrade", (req, socket, head) => {
     const { pathname } = new URL(req.url!, "http://localhost");
     if (pathname === "/ws") {
-        wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+      wss.handleUpgrade(req, socket, head, (ws) =>
+        wss.emit("connection", ws, req),
+      );
     } else {
-        // lets Next.js keep its own dev hot-reload socket working
-        upgradeHandler(req, socket, head);
+      // lets Next.js keep its own dev hot-reload socket working
+      upgradeHandler(req, socket, head);
     }
-});
-
-  const sim = process.env.DISABLE_SIMULATOR !== "true" ? startSimulator("demo") : null;
-
-  server.listen(port, "0.0.0.0", () => {
-    console.log(`> Ready on http://0.0.0.0:${port} (${dev ? "dev" : "production"})`);
   });
 
-    sim?.onBall((matchId, r) => {
-      const b = r.ball;
-      const sent = hub.broadcastBall(matchId, b, repairGap);
-      hub.broadcast(matchId, {
-        type: "scoreboard",
-        seq: b.seq,
-        innings: b.innings,
-        inningsComplete: r.inningsComplete,
-        scoreboard: r.scoreboard,
-      });
-      console.log(`[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets} -> ${sent} fans`);
+  const sim =
+    process.env.DISABLE_SIMULATOR !== "true" ? startSimulator("demo") : null;
+
+  server.listen(port, "0.0.0.0", () => {
+    console.log(
+      `> Ready on http://0.0.0.0:${port} (${dev ? "dev" : "production"})`,
+    );
+  });
+
+  sim?.onBall((matchId, r) => {
+    const b = r.ball;
+    const sent = hub.broadcastBall(matchId, b, repairGap);
+    hub.broadcast(matchId, {
+      type: "scoreboard",
+      seq: b.seq,
+      innings: b.innings,
+      inningsComplete: r.inningsComplete,
+      scoreboard: r.scoreboard,
+    });
+    console.log(
+      `[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets} -> ${sent} fans`,
+    );
   });
 
   const shutdown = () => {

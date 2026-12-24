@@ -3,6 +3,7 @@ import { ApiError } from "../http/errors";
 import type { AuthUser } from "../auth/guard";
 import { checkRequest, predictionWindow } from "./window";
 import prisma from "../db/prisma";
+import { FROM_DB, TO_DB } from "./scoring";
 
 export const predictionSchema = z.object({
   innings: z.number().int().min(1),
@@ -10,28 +11,50 @@ export const predictionSchema = z.object({
   bucket: z.enum(["0-5", "6-10", "11+"]),
 });
 
-const TO_DB = { "0-5": "ZERO_FIVE", "6-10": "SIX_TEN", "11+": "ELEVEN_PLUS" } as const;
-export const FROM_DB = { ZERO_FIVE: "0-5", SIX_TEN: "6-10", ELEVEN_PLUS: "11+" } as const;
+type MatchLock = {
+  status: string;
+  oversPerInnings: number;
+  currentInningsNumber: number;
+};
 
-type MatchLock = { status: string; oversPerInnings: number; currentInningsNumber: number };
-
-export async function createPrediction(user: AuthUser, matchId: string, input: z.infer<typeof predictionSchema>) {
+export async function createPrediction(
+  user: AuthUser,
+  matchId: string,
+  input: z.infer<typeof predictionSchema>,
+) {
   try {
     return await prisma.$transaction(async (tx) => {
       // FOR SHARE conflicts with the ball writer's FOR UPDATE: a prediction and a ball can never interleave.
       const rows = await tx.$queryRaw<MatchLock[]>`
         SELECT "status"::text AS status, "oversPerInnings", "currentInningsNumber"
         FROM "Match" WHERE id = ${matchId} FOR SHARE`;
-      if (rows.length === 0) throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
+      if (rows.length === 0)
+        throw new ApiError(
+          404,
+          "MATCH_NOT_FOUND",
+          `Match "${matchId}" not found`,
+        );
       const m = rows[0];
 
       const innings = await tx.innings.findUnique({
-        where: { matchId_inningsNumber: { matchId, inningsNumber: m.currentInningsNumber } },
+        where: {
+          matchId_inningsNumber: {
+            matchId,
+            inningsNumber: m.currentInningsNumber,
+          },
+        },
       });
       if (!innings) {
-        throw new ApiError(409, "PREDICTION_CLOSED", "Predictions are closed right now", {
-          reason: "INNINGS_COMPLETE", currentInnings: m.currentInningsNumber, nextOver: null,
-        });
+        throw new ApiError(
+          409,
+          "PREDICTION_CLOSED",
+          "Predictions are closed right now",
+          {
+            reason: "INNINGS_COMPLETE",
+            currentInnings: m.currentInningsNumber,
+            nextOver: null,
+          },
+        );
       }
 
       const lastBall = await tx.ball.findFirst({
@@ -57,25 +80,56 @@ export async function createPrediction(user: AuthUser, matchId: string, input: z
       }
 
       const existing = await tx.prediction.findUnique({
-        where: { userId_inningsId_overIndex: { userId: user.id, inningsId: innings.id, overIndex: input.over } },
+        where: {
+          userId_inningsId_overIndex: {
+            userId: user.id,
+            inningsId: innings.id,
+            overIndex: input.over,
+          },
+        },
         select: { id: true },
       });
-      if (existing) throw new ApiError(409, "PREDICTION_EXISTS", "You already predicted this over");
+      if (existing)
+        throw new ApiError(
+          409,
+          "PREDICTION_EXISTS",
+          "You already predicted this over",
+        );
 
       return tx.prediction.create({
-        data: { userId: user.id, matchId, inningsId: innings.id, overIndex: input.over, bucket: TO_DB[input.bucket] },
+        data: {
+          userId: user.id,
+          matchId,
+          inningsId: innings.id,
+          overIndex: input.over,
+          bucket: TO_DB[input.bucket],
+        },
       });
     });
   } catch (e) {
     // two requests from the same fan racing: the unique index decides
     if ((e as { code?: string }).code === "P2002") {
-      throw new ApiError(409, "PREDICTION_EXISTS", "You already predicted this over");
+      throw new ApiError(
+        409,
+        "PREDICTION_EXISTS",
+        "You already predicted this over",
+      );
     }
     throw e;
   }
 }
 
-export function toPredictionDto(p: { id: string; matchId: string; overIndex: number; bucket: keyof typeof FROM_DB; points: number | null; createdAt: Date }, innings: number) {
+export function toPredictionDto(
+  p: {
+    id: string;
+    matchId: string;
+    overIndex: number;
+    bucket: keyof typeof FROM_DB;
+    points: number | null;
+    createdAt: Date;
+  },
+  innings: number,
+) {
   return {
     id: p.id,
     matchId: p.matchId,
@@ -89,12 +143,20 @@ export function toPredictionDto(p: { id: string; matchId: string; overIndex: num
 
 export async function getWindow(matchId: string) {
   const m = await prisma.match.findUnique({ where: { id: matchId } });
-  if (!m) throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
+  if (!m)
+    throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
 
   const innings = await prisma.innings.findUnique({
-    where: { matchId_inningsNumber: { matchId, inningsNumber: m.currentInningsNumber } },
+    where: {
+      matchId_inningsNumber: { matchId, inningsNumber: m.currentInningsNumber },
+    },
   });
-  if (!innings) return { open: false as const, innings: m.currentInningsNumber, reason: "INNINGS_COMPLETE" as const };
+  if (!innings)
+    return {
+      open: false as const,
+      innings: m.currentInningsNumber,
+      reason: "INNINGS_COMPLETE" as const,
+    };
 
   const lastBall = await prisma.ball.findFirst({
     where: { inningsId: innings.id },
@@ -111,9 +173,17 @@ export async function getWindow(matchId: string) {
   });
 }
 
-export async function listMyPredictions(userId: string, matchId: string, limit = 50) {
-  const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true } });
-  if (!match) throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
+export async function listMyPredictions(
+  userId: string,
+  matchId: string,
+  limit = 50,
+) {
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    select: { id: true },
+  });
+  if (!match)
+    throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
 
   const rows = await prisma.prediction.findMany({
     where: { userId, matchId },

@@ -18,33 +18,166 @@ export type BallDto = {
   createdAt: string;
 };
 
-export type Scoreboard = { runs: number; wickets: number; legalBalls: number; extras: number; overs: string; runRate: number };
+export type Scoreboard = {
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  extras: number;
+  overs: string;
+  runRate: number;
+};
 
 export type Snapshot = {
-  match: { id: string; title: string; teamA: string; teamB: string; teamAShort: string; teamBShort: string; venue: string; status: string; oversPerInnings: number; resultText: string | null };
-  innings: { number: number; label: number; battingTeam: string; bowlingTeam: string; completed: boolean };
+  match: {
+    id: string;
+    title: string;
+    teamA: string;
+    teamB: string;
+    teamAShort: string;
+    teamBShort: string;
+    venue: string;
+    status: string;
+    oversPerInnings: number;
+    resultText: string | null;
+  };
+  innings: {
+    number: number;
+    label: number;
+    battingTeam: string;
+    bowlingTeam: string;
+    completed: boolean;
+  };
   scoreboard: Scoreboard;
   target: number | null;
   lastSeq: number;
 };
 
 export type MatchSummary = {
-  id: string; title: string; teamA: string; teamB: string; teamAShort: string; teamBShort: string;
-  venue: string; status: string; oversPerInnings: number;
-  innings: { innings: number; battingTeam: string; runs: number; wickets: number; overs: string; completed: boolean }[];
+  id: string;
+  title: string;
+  teamA: string;
+  teamB: string;
+  teamAShort: string;
+  teamBShort: string;
+  venue: string;
+  status: string;
+  oversPerInnings: number;
+  innings: {
+    innings: number;
+    battingTeam: string;
+    runs: number;
+    wickets: number;
+    overs: string;
+    completed: boolean;
+  }[];
 };
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, { cache: "no-store" });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `Request failed (${res.status})`);
+export class ApiClientError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
   }
-  return res.json();
 }
 
+async function request<T>(
+  path: string,
+  opts: { method?: string; token?: string | null; body?: unknown } = {},
+): Promise<T> {
+  const res = await fetch(path, {
+    method: opts.method ?? "GET",
+    cache: "no-store",
+    headers: {
+      ...(opts.body !== undefined
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
+    },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = json?.error;
+    const detailText =
+      err?.code === "VALIDATION_ERROR" && Array.isArray(err.details)
+        ? err.details.map((d: { message: string }) => d.message).join(", ")
+        : null;
+    throw new ApiClientError(
+      res.status,
+      err?.code ?? "ERROR",
+      detailText ?? err?.message ?? `Request failed (${res.status})`,
+      err?.details,
+    );
+  }
+  return json as T;
+}
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: "fan" | "admin";
+};
+
+export type AuthResult = { token: string; user: AuthUser };
+
+export type PredictionWindow =
+  | { open: true; innings: number; over: number }
+  | { open: false; innings: number; reason: string };
+
+export type MyPrediction = {
+  id: string;
+  matchId: string;
+  innings: number;
+  over: number;
+  bucket: string;
+  points: number | null;
+  createdAt: string;
+};
+
+export type LeaderboardRow = {
+  rank: number;
+  userId: string;
+  name: string;
+  points: number;
+  predictions: number;
+  exact: number;
+};
+
 export const api = {
-  matches: () => getJson<{ matches: MatchSummary[] }>("/api/matches"),
-  snapshot: (id: string) => getJson<Snapshot>(`/api/matches/${id}/scoreboard`),
-  balls: (id: string, since: number) => getJson<{ balls: BallDto[] }>(`/api/matches/${id}/balls?since=${since}`),
+  matches: () => request<{ matches: MatchSummary[] }>("/api/matches"),
+  snapshot: (id: string) => request<Snapshot>(`/api/matches/${id}/scoreboard`),
+  balls: (id: string, since: number) =>
+    request<{ balls: BallDto[] }>(`/api/matches/${id}/balls?since=${since}`),
+
+  login: (body: { email: string; password: string }) =>
+    request<AuthResult>("/api/auth/login", { method: "POST", body }),
+  signup: (body: { email: string; password: string; name: string }) =>
+    request<AuthResult>("/api/auth/signup", { method: "POST", body }),
+  me: (token: string) => request<{ user: AuthUser }>("/api/auth/me", { token }),
+
+  predictionWindow: (id: string) =>
+    request<PredictionWindow>(`/api/matches/${id}/predictions/window`),
+  myPredictions: (id: string, token: string) =>
+    request<{ predictions: MyPrediction[] }>(
+      `/api/matches/${id}/predictions?limit=10`,
+      { token },
+    ),
+  predict: (
+    id: string,
+    token: string,
+    body: { innings: number; over: number; bucket: string },
+  ) =>
+    request<{ prediction: MyPrediction }>(`/api/matches/${id}/predictions`, {
+      method: "POST",
+      token,
+      body,
+    }),
+  leaderboard: (id: string) =>
+    request<{ leaderboard: LeaderboardRow[] }>(
+      `/api/matches/${id}/leaderboard?limit=10`,
+    ),
 };

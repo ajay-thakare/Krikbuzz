@@ -3,10 +3,13 @@
 import Link from "next/link";
 import type { BallDto } from "@/lib/api";
 import { useMatchSocket, type ConnStatus } from "@/lib/useMatchSocket";
+import PredictionPanel from "@/components/PredictionPanel";
+import Leaderboard from "@/components/Leaderboard";
 
 function ballLabel(b: BallDto): string {
   if (b.wicket) return "W";
-  if (b.extraType === "wide") return b.totalRuns > 1 ? `${b.totalRuns}wd` : "wd";
+  if (b.extraType === "wide")
+    return b.totalRuns > 1 ? `${b.totalRuns}wd` : "wd";
   if (b.extraType === "no_ball") return b.runs > 0 ? `${b.runs}+nb` : "nb";
   if (b.extraType === "bye") return `${b.extras}b`;
   if (b.extraType === "leg_bye") return `${b.extras}lb`;
@@ -123,24 +126,30 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
         <div className="mt-2 flex gap-4 text-sm text-slate-300">
           <span>
             Run rate{" "}
-            <b className="text-white tabular-nums">
-              {sb.runRate.toFixed(2)}
-            </b>
+            <b className="text-white tabular-nums">{sb.runRate.toFixed(2)}</b>
           </span>
           <span>
-            Extras{" "}
-            <b className="text-white tabular-nums">{sb.extras}</b>
+            Extras <b className="text-white tabular-nums">{sb.extras}</b>
           </span>
         </div>
 
-        {need !== null && (() => {
-          const oversDone = sb.legalBalls >= match.oversPerInnings * 6 || sb.wickets >= 10;
-          let text: string;
-          if (need <= 0) text = `${innings.battingTeam} won by ${10 - sb.wickets} wickets`;
-          else if (oversDone) text = `${innings.bowlingTeam} won by ${need - 1} runs`;
-          else text = `Need ${need} from ${ballsLeft} balls (target ${target})`;
-          return <div className="mt-3 rounded-lg bg-slate-800 p-2 text-sm">{text}</div>;
-        })()}
+        {need !== null &&
+          (() => {
+            const oversDone =
+              sb.legalBalls >= match.oversPerInnings * 6 || sb.wickets >= 10;
+            let text: string;
+            if (need <= 0)
+              text = `${innings.battingTeam} won by ${10 - sb.wickets} wickets`;
+            else if (oversDone)
+              text = `${innings.bowlingTeam} won by ${need - 1} runs`;
+            else
+              text = `Need ${need} from ${ballsLeft} balls (target ${target})`;
+            return (
+              <div className="mt-3 rounded-lg bg-slate-800 p-2 text-sm">
+                {text}
+              </div>
+            );
+          })()}
 
         {innings.completed && need === null && (
           <div className="mt-3 rounded-lg bg-slate-800 p-2 text-sm">
@@ -148,6 +157,9 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
           </div>
         )}
       </section>
+
+      <PredictionPanel matchId={matchId} lastSeq={snap.lastSeq} />
+      <Leaderboard matchId={matchId} lastSeq={snap.lastSeq} />
 
       <section aria-label="Ball by ball" className="mt-5">
         <h2 className="mb-2 text-lg font-semibold">Ball by ball</h2>

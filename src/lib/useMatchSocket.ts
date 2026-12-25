@@ -1,12 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type BallDto, type Snapshot } from "@/lib/api";
+import { api, type BallDto, type Scoreboard, type Snapshot } from "@/lib/api";
 
 export type ConnStatus = "connecting" | "live" | "reconnecting";
 
 const FEED_MAX = 120;
 const INITIAL_BALLS = 60;
+
+type SocketMessage = {
+  type?: string;
+  seq?: number;
+  scoreboard?: Scoreboard;
+  inningsComplete?: boolean;
+};
 
 function wsUrl(matchId: string, since: number) {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -26,12 +33,16 @@ export function useMatchSocket(matchId: string) {
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const downSince = useRef<number | null>(null);
   const disposed = useRef(false);
+  // lets connect() schedule itself again without referring to itself before it is declared
+  const connectRef = useRef<() => void>(() => {});
 
   const addBalls = useCallback((fresh: BallDto[]) => {
     if (fresh.length === 0) return;
     setBalls((prev) => {
       const seen = new Set(prev.map((b) => b.seq));
-      const merged = [...prev, ...fresh.filter((b) => !seen.has(b.seq))].sort((a, b) => a.seq - b.seq);
+      const merged = [...prev, ...fresh.filter((b) => !seen.has(b.seq))].sort(
+        (a, b) => a.seq - b.seq,
+      );
       return merged.slice(-FEED_MAX);
     });
     lastSeq.current = Math.max(lastSeq.current, ...fresh.map((b) => b.seq));
@@ -56,21 +67,37 @@ export function useMatchSocket(matchId: string) {
     };
 
     socket.onmessage = (ev) => {
-      let m: any;
+      let m: SocketMessage;
       try {
         m = JSON.parse(ev.data);
       } catch {
         return;
       }
+
       if (m.type === "ball") {
-        const ball = m as BallDto;
+        const ball = m as unknown as BallDto;
         addBalls([ball]);
         setSnap((prev) => {
-          if (prev && ball.innings !== prev.innings.number) void refreshSnapshot().catch(() => {});
+          if (prev && ball.innings !== prev.innings.number) {
+            void refreshSnapshot().catch(() => {});
+          }
           return prev;
         });
       } else if (m.type === "scoreboard") {
-        setSnap((prev) => (prev ? { ...prev, scoreboard: { ...m.scoreboard, extras: prev.scoreboard.extras }, lastSeq: m.seq } : prev));
+        const sb = m.scoreboard;
+        const seq = m.seq;
+        if (sb && typeof seq === "number") {
+          setSnap((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  // the live message does not carry a correct extras count, so keep the snapshot's
+                  scoreboard: { ...sb, extras: prev.scoreboard.extras },
+                  lastSeq: seq,
+                }
+              : prev,
+          );
+        }
         if (m.inningsComplete) void refreshSnapshot().catch(() => {});
       }
     };
@@ -83,12 +110,17 @@ export function useMatchSocket(matchId: string) {
       }
       setStatus("reconnecting");
       downSince.current ??= Date.now();
-      const delay = Math.min(10_000, 1000 * 2 ** retry.current) + Math.random() * 500;
+      const delay =
+        Math.min(10_000, 1000 * 2 ** retry.current) + Math.random() * 500;
       retry.current += 1;
-      retryTimer.current = setTimeout(connect, delay);
+      retryTimer.current = setTimeout(() => connectRef.current(), delay);
     };
     // onerror is always followed by onclose, which handles the retry
   }, [matchId, addBalls, refreshSnapshot]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   // initial load
   useEffect(() => {
@@ -121,7 +153,11 @@ export function useMatchSocket(matchId: string) {
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       const s = ws.current;
-      if (!s || s.readyState === WebSocket.CLOSED || s.readyState === WebSocket.CLOSING) {
+      if (
+        !s ||
+        s.readyState === WebSocket.CLOSED ||
+        s.readyState === WebSocket.CLOSING
+      ) {
         if (retryTimer.current) clearTimeout(retryTimer.current);
         retry.current = 0;
         connect();
@@ -150,7 +186,9 @@ export function useMatchSocket(matchId: string) {
     setError(null);
     refreshSnapshot()
       .then(() => connect())
-      .catch((e) => setError(e instanceof Error ? e.message : "Something went wrong"))
+      .catch((e) =>
+        setError(e instanceof Error ? e.message : "Something went wrong"),
+      )
       .finally(() => setLoading(false));
   }, [connect, refreshSnapshot]);
 

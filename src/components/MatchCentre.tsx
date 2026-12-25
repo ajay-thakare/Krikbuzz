@@ -5,6 +5,7 @@ import type { BallDto } from "@/lib/api";
 import { useMatchSocket, type ConnStatus } from "@/lib/useMatchSocket";
 import PredictionPanel from "@/components/PredictionPanel";
 import Leaderboard from "@/components/Leaderboard";
+import ChatPanel from "@/components/ChatPanel";
 
 function ballLabel(b: BallDto): string {
   if (b.wicket) return "W";
@@ -47,8 +48,17 @@ function StatusBadge({ status }: { status: ConnStatus }) {
 }
 
 export default function MatchCentre({ matchId }: { matchId: string }) {
-  const { snap, balls, status, error, loading, retryNow } =
-    useMatchSocket(matchId);
+  const {
+    snap,
+    balls,
+    status,
+    error,
+    loading,
+    retryNow,
+    chat,
+    chatError,
+    addChat,
+  } = useMatchSocket(matchId);
 
   if (loading) {
     return (
@@ -160,6 +170,13 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
 
       <PredictionPanel matchId={matchId} lastSeq={snap.lastSeq} />
       <Leaderboard matchId={matchId} lastSeq={snap.lastSeq} />
+
+      <ChatPanel
+        matchId={matchId}
+        messages={chat}
+        loadError={chatError}
+        onSent={addChat}
+      />
 
       <section aria-label="Ball by ball" className="mt-5">
         <h2 className="mb-2 text-lg font-semibold">Ball by ball</h2>

@@ -72,6 +72,15 @@ export type MatchSummary = {
   }[];
 };
 
+export type ChatMessage = {
+  id: string;
+  matchId: string;
+  userId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+};
+
 export class ApiClientError extends Error {
   constructor(
     public status: number,
@@ -180,4 +189,13 @@ export const api = {
     request<{ leaderboard: LeaderboardRow[] }>(
       `/api/matches/${id}/leaderboard?limit=10`,
     ),
+
+  chat: (id: string) =>
+    request<{ messages: ChatMessage[] }>(`/api/matches/${id}/chat?limit=50`),
+  sendChat: (id: string, token: string, text: string) =>
+    request<{ message: ChatMessage }>(`/api/matches/${id}/chat`, {
+      method: "POST",
+      token,
+      body: { text },
+    }),
 };

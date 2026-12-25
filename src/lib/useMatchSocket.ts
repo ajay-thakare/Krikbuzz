@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type BallDto, type Scoreboard, type Snapshot } from "@/lib/api";
-
+import {
+  api,
+  type BallDto,
+  type ChatMessage,
+  type Scoreboard,
+  type Snapshot,
+} from "@/lib/api";
 export type ConnStatus = "connecting" | "live" | "reconnecting";
 
 const FEED_MAX = 120;
 const INITIAL_BALLS = 60;
+const CHAT_MAX = 100;
 
 type SocketMessage = {
   type?: string;
@@ -26,6 +32,8 @@ export function useMatchSocket(matchId: string) {
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [chat, setChat] = useState<ChatMessage[] | null>(null);
+  const [chatError, setChatError] = useState(false);
 
   const lastSeq = useRef(0);
   const ws = useRef<WebSocket | null>(null);
@@ -53,6 +61,27 @@ export function useMatchSocket(matchId: string) {
     setSnap(s);
     return s;
   }, [matchId]);
+
+  // the same message can arrive from history, the socket and our own POST: keep one per id
+  const addChat = useCallback((fresh: ChatMessage[]) => {
+    setChat((prev) => {
+      const byId = new Map((prev ?? []).map((m) => [m.id, m]));
+      for (const m of fresh) byId.set(m.id, m);
+      return [...byId.values()]
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .slice(-CHAT_MAX);
+    });
+  }, []);
+
+  const loadChat = useCallback(async () => {
+    try {
+      const { messages } = await api.chat(matchId);
+      addChat(messages);
+      setChatError(false);
+    } catch {
+      setChatError(true);
+    }
+  }, [matchId, addChat]);
 
   const connect = useCallback(() => {
     if (disposed.current) return;
@@ -99,6 +128,11 @@ export function useMatchSocket(matchId: string) {
           );
         }
         if (m.inningsComplete) void refreshSnapshot().catch(() => {});
+      } else if (m.type === "chat") {
+        addChat([m as unknown as ChatMessage]);
+      } else if (m.type === "live") {
+        // sent after every (re)connect: fetch anything said while we were away
+        void loadChat();
       }
     };
 
@@ -116,11 +150,16 @@ export function useMatchSocket(matchId: string) {
       retryTimer.current = setTimeout(() => connectRef.current(), delay);
     };
     // onerror is always followed by onclose, which handles the retry
-  }, [matchId, addBalls, refreshSnapshot]);
+  }, [matchId, addBalls, refreshSnapshot, addChat, loadChat]);
 
   useEffect(() => {
     connectRef.current = connect;
   }, [connect]);
+
+  // show chat history even if the socket is slow or blocked
+  useEffect(() => {
+    void loadChat();
+  }, [loadChat]);
 
   // initial load
   useEffect(() => {
@@ -192,5 +231,15 @@ export function useMatchSocket(matchId: string) {
       .finally(() => setLoading(false));
   }, [connect, refreshSnapshot]);
 
-  return { snap, balls, status, error, loading, retryNow };
+  return {
+    snap,
+    balls,
+    status,
+    error,
+    loading,
+    retryNow,
+    chat,
+    chatError,
+    addChat,
+  };
 }

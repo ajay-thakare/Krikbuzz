@@ -20,7 +20,8 @@
     "test:predictions": "tsx scripts/test-predictions.ts",
     "test:pred-read": "tsx scripts/test-pred-read.ts",
     "test:scoring": "tsx scripts/test-scoring.ts",
-    "test:chat": "tsx scripts/test-chat.ts"
+    "test:chat": "tsx scripts/test-chat.ts",
+    "test:chat-live": "tsx scripts/test-chat-live.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

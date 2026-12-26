@@ -100,7 +100,7 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
     .reverse();
 
   return (
-    <main className="mx-auto max-w-md px-4 py-4">
+    <main className="mx-auto max-w-md px-4 pt-4 pb-24">
       <div className="flex items-center justify-between">
         <Link href="/" className="text-sm text-blue-700 underline">
           ← All matches

@@ -1,6 +1,7 @@
 import { applyBall, isInningsComplete, emptyScoreboard } from "./scoreboard";
 import { toBallDto, type BallDto } from "./ball-dto";
 import prisma from "../db/prisma";
+import { fallbackLine } from "../commentary/fallback";
 import type { GeneratedBall } from "../simulator/generator";
 import { scorePrediction, FROM_DB, type Bucket } from "../predictions/scoring";
 
@@ -56,6 +57,9 @@ export async function writeBall(
         wicketType: gen.wicketType,
         batterName: gen.batterName,
         bowlerName: gen.bowlerName,
+        commentary: {
+          create: { content: fallbackLine(gen), source: "FALLBACK" },
+        },
       },
       include: {
         innings: { select: { inningsNumber: true } },

@@ -22,7 +22,8 @@
     "test:scoring": "tsx scripts/test-scoring.ts",
     "test:chat": "tsx scripts/test-chat.ts",
     "test:chat-live": "tsx scripts/test-chat-live.ts",
-    "test:moderation": "tsx scripts/test-moderation.ts"
+    "test:moderation": "tsx scripts/test-moderation.ts",
+    "test:commentary": "tsx scripts/test-commentary.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -1,5 +1,4 @@
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 const SAFETY_STOPS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"];
 
 // One plain REST call to Gemini. Returns the reply text, or null when Google's

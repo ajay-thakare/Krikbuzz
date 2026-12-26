@@ -128,6 +128,15 @@ export function useMatchSocket(matchId: string) {
           );
         }
         if (m.inningsComplete) void refreshSnapshot().catch(() => {});
+      } else if (m.type === "commentary") {
+        // the AI line for a ball already on screen
+        const { id, commentary } = m as unknown as {
+          id: string;
+          commentary: string;
+        };
+        setBalls((prev) =>
+          prev.map((b) => (b.id === id ? { ...b, commentary } : b)),
+        );
       } else if (m.type === "chat") {
         addChat([m as unknown as ChatMessage]);
       } else if (m.type === "live") {

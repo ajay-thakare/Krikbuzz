@@ -5,6 +5,8 @@ import next from "next";
 import { WebSocketServer } from "ws";
 import { hub } from "./src/server/realtime/hub";
 import { repairGap } from "@/server/realtime/catchup";
+import { createCommentator } from "@/server/commentary/ai";
+import prisma from "@/server/db/prisma";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = parseInt(process.env.PORT || "3000", 10);
@@ -46,6 +48,16 @@ app.prepare().then(() => {
     );
   });
 
+  const commentator = createCommentator({
+    publish: async ({ id, seq, commentary }) => {
+      await prisma.commentary.update({
+        where: { ballId: id },
+        data: { content: commentary, source: "AI" },
+      });
+      hub.broadcast("demo", { type: "commentary", id, seq, commentary });
+    },
+  });
+
   sim?.onBall((matchId, r) => {
     const b = r.ball;
     const sent = hub.broadcastBall(matchId, b, repairGap);
@@ -56,6 +68,7 @@ app.prepare().then(() => {
       inningsComplete: r.inningsComplete,
       scoreboard: r.scoreboard,
     });
+    if (sent > 0) commentator.add(b); // only sm1 watching
     console.log(
       `[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets} -> ${sent} fans`,
     );

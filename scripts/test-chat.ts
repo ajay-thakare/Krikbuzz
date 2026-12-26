@@ -73,6 +73,7 @@ async function main() {
   );
 
   const text = `hello ${Date.now()}`;
+  const started = Date.now();
   const first = await call("POST", chat, token, { text: `  ${text}  ` });
   check(
     "valid message returns 201 with trimmed text",
@@ -118,6 +119,9 @@ async function main() {
   );
 
   const sixth = await call("POST", chat, token, { text: "msg 6" });
+  console.log(
+    `      1st to 6th message took ${((Date.now() - started) / 1000).toFixed(1)} s`,
+  );
   const wait: number = sixth.json?.error?.details?.retryAfterMs;
   check(
     "6th message within 10 s returns 429",

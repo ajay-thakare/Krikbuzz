@@ -39,13 +39,27 @@ function toChatDto(m: ChatRow) {
   };
 }
 
+// async function assertMatch(matchId: string) {
+//   const match = await prisma.match.findUnique({
+//     where: { id: matchId },
+//     select: { id: true },
+//   });
+//   if (!match)
+//     throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
+// }
+
+// matches are not deleted while the server runs, so remember the ones already seen
+const knownMatches = new Set<string>();
+
 async function assertMatch(matchId: string) {
+  if (knownMatches.has(matchId)) return;
   const match = await prisma.match.findUnique({
     where: { id: matchId },
     select: { id: true },
   });
   if (!match)
     throw new ApiError(404, "MATCH_NOT_FOUND", `Match "${matchId}" not found`);
+  knownMatches.add(matchId);
 }
 
 export async function createChatMessage(
@@ -73,9 +87,8 @@ export async function createChatMessage(
 
   const row = await prisma.chatMessage.create({
     data: { userId: user.id, matchId, text },
-    include: { user: { select: { name: true } } },
   });
-  const message = toChatDto(row);
+  const message = toChatDto({ ...row, user: { name: user.name } });
 
   // after the insert, so nobody sees a message that history would not return
   hub.broadcast(matchId, { type: "chat", ...message });

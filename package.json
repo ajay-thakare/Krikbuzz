@@ -25,7 +25,8 @@
     "test:moderation": "tsx scripts/test-moderation.ts",
     "test:commentary": "tsx scripts/test-commentary.ts",
     "test:ask": "tsx scripts/test-ask.ts",
-    "test:simulate": "tsx scripts/test-simulate.ts"
+    "test:simulate": "tsx scripts/test-simulate.ts",
+    "test:summary": "tsx scripts/test-summary.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

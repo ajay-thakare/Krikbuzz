@@ -7,6 +7,7 @@ import PredictionPanel from "@/components/PredictionPanel";
 import Leaderboard from "@/components/Leaderboard";
 import ChatPanel from "@/components/ChatPanel";
 import AskPanel from "./AskPanel";
+import InningsSummary from "@/components/InningsSummary";
 
 function ballLabel(b: BallDto): string {
   if (b.wicket) return "W";
@@ -189,6 +190,11 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
               </div>
             )}
           </section>
+
+          <InningsSummary
+            matchId={matchId}
+            refreshKey={`${innings.number}-${innings.completed}`}
+          />
 
           <section aria-label="Ball by ball" className="mt-5">
             <h2 className="mb-2 text-lg font-semibold">Ball by ball</h2>

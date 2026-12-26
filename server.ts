@@ -7,6 +7,7 @@ import { hub } from "./src/server/realtime/hub";
 import { repairGap } from "@/server/realtime/catchup";
 import { createCommentator } from "@/server/commentary/ai";
 import prisma from "@/server/db/prisma";
+import { latestSummary } from "@/server/summary/service";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = parseInt(process.env.PORT || "3000", 10);
@@ -69,6 +70,12 @@ app.prepare().then(() => {
       scoreboard: r.scoreboard,
     });
     if (sent > 0) commentator.add(b); // only sm1 watching
+    // have the summary ready for the fans who are watching the innings end
+    if (sent > 0 && r.inningsComplete) {
+      latestSummary(matchId).catch((e) =>
+        console.error("[summary]", e.message),
+      );
+    }
     console.log(
       `[sim] seq=${b.seq} inn=${b.innings} ${b.over}.${b.ball} runs=${b.totalRuns}${b.wicket ? " W" : ""} | ${r.scoreboard.runs}/${r.scoreboard.wickets} -> ${sent} fans`,
     );

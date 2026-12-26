@@ -156,6 +156,13 @@ export type LeaderboardRow = {
   exact: number;
 };
 
+export type InningsSummary = {
+  innings: number;
+  battingTeam: string;
+  highlights: string[];
+  source: "AI" | "FALLBACK";
+};
+
 export const api = {
   matches: () => request<{ matches: MatchSummary[] }>("/api/matches"),
   snapshot: (id: string) => request<Snapshot>(`/api/matches/${id}/scoreboard`),
@@ -195,6 +202,9 @@ export const api = {
       method: "POST",
       body: { question },
     }),
+
+  summary: (id: string) =>
+    request<{ summary: InningsSummary | null }>(`/api/matches/${id}/summary`),
 
   chat: (id: string) =>
     request<{ messages: ChatMessage[] }>(`/api/matches/${id}/chat?limit=50`),

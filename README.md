@@ -1,47 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Krikbuzz Live
 
-## Getting Started
+A mobile-first live cricket match centre with AI.
 
-First, run the development server:
+**Live:** https://krikbuzz-production-f6ab110a.up.railway.app/match/demo
+
+## Test logins
+
+| Role  | Email           | Password       |
+| ----- | --------------- | -------------- |
+| Fan   | fan@gmail.com   | FAN_PASSWORD   |
+| Admin | admin@gmail.com | ADMIN_PASSWORD |
+
+## Setup
+
+Needs Node.js, a PostgreSQL database and a Gemini API key.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env      # then fill in the values
+npx prisma db push        # create the tables
+npm run seed:demo         # create the "demo" match
+npm run dev               # http://localhost:3000/match/demo
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production: `npm run build`, then `npm start`.
+Run only one simulator per database.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Feature status
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Requirement        | Status        | Notes                                                                                                                  |
+| ------------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| M1 Auth and roles  | Done          | JWT; role is checked on the server                                                                                     |
+| M2 Live feed       | Done          | Sequenced deliveries, scoreboard                                                                                       |
+| M3 Realtime        | Done          | WebSocket with catch-up from the last `seq`                                                                            |
+| M4 Predictions     | Done          | Locking, scoring, leaderboard                                                                                          |
+| M5 Fan chat        | Done          | 5 per 10 s; word list and Gemini moderation (422)                                                                      |
+| M6a AI commentary  | Partial       | Every new ball gets an instant template line. Gemini rewrites it in batches while someone is watching and quota allows |
+| M6b Ask the match  | Done          | Gemini picks the question type; code computes the answer                                                               |
+| M7 Product quality | Done (basics) | Mobile layout, loading/empty/error states, ARIA labels                                                                 |
+| G1 Redis scaling   | Not built     |                                                                                                                        |
+| G2 Innings summary | Not built     |                                                                                                                        |
 
-## Learn More
+## API
 
-To learn more about Next.js, take a look at the following resources:
+| Method and path                                         | Auth      |
+| ------------------------------------------------------- | --------- |
+| `GET /api/health`                                       | none      |
+| `POST /api/auth/signup`, `POST /api/auth/login`         | none      |
+| `GET /api/matches`, `GET /api/matches/:id/balls?since=` | none      |
+| `POST /api/matches/:id/predictions`                     | fan token |
+| `GET /api/matches/:id/leaderboard`                      | none      |
+| `GET /api/matches/:id/chat`                             | none      |
+| `POST /api/matches/:id/chat`                            | token     |
+| `POST /api/matches/:id/ask`                             | none      |
+| `POST /api/matches/:id/simulate`                        | admin     |
+| WebSocket `/ws?matchId=&since=`                         | none      |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`npm test` runs the unit tests. With the server running: `npm run test:live`,
+`test:chat`, `test:moderation`, `test:commentary`, `test:ask`.
+Set `BASE_URL` and `WS_URL` to test a deployed copy.
 
-## Deploy on Vercel
+## Known limitations
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `simulate` checks the admin role but does not yet control the simulator.
+- One server instance only: WebSocket rooms and rate limits are in memory.
+- If Gemini is unavailable, moderation still blocks listed words but lets subtler abuse through.
+- Old demo innings are never deleted, so the database keeps growing.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## AI usage log
 
-// run locally with
-
- <!-- $env:DISABLE_SIMULATOR="true"; npm run dev
-so only Railway writes balls. -->
-
-<!-- If you want to remove it manually
-While the same terminal is still open, run:
-Remove-Item Env:DISABLE_SIMULATOR -->
-
-<!-- The ~400 ms per ball is the transaction's own round trips (row lock, max(seq), insert, innings update, commit). trim those on Day 6 by keeping seq and the innings totals in the simulator's memory. It's still under 1 s, so it can wait. -->
+| Tool                       | Used for                                                                                       | How it was checked                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Claude (Anthropic)         | Code for chat, moderation, commentary, Ask the match and their tests; debugging; documentation | Applied by hand, then run locally and against the live site |
+| Google Gemini (in the app) | Moderation, commentary, question classification                                                | `test:moderation`, `test:commentary`, `test:ask`            |

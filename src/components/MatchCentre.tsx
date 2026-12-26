@@ -6,6 +6,7 @@ import { useMatchSocket, type ConnStatus } from "@/lib/useMatchSocket";
 import PredictionPanel from "@/components/PredictionPanel";
 import Leaderboard from "@/components/Leaderboard";
 import ChatPanel from "@/components/ChatPanel";
+import AskPanel from "./AskPanel";
 
 function ballLabel(b: BallDto): string {
   if (b.wicket) return "W";
@@ -170,6 +171,8 @@ export default function MatchCentre({ matchId }: { matchId: string }) {
 
       <PredictionPanel matchId={matchId} lastSeq={snap.lastSeq} />
       <Leaderboard matchId={matchId} lastSeq={snap.lastSeq} />
+
+      <AskPanel matchId={matchId} />
 
       <ChatPanel
         matchId={matchId}

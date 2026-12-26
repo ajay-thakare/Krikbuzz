@@ -190,6 +190,12 @@ export const api = {
       `/api/matches/${id}/leaderboard?limit=10`,
     ),
 
+  ask: (id: string, question: string) =>
+    request<{ answer: string }>(`/api/matches/${id}/ask`, {
+      method: "POST",
+      body: { question },
+    }),
+
   chat: (id: string) =>
     request<{ messages: ChatMessage[] }>(`/api/matches/${id}/chat?limit=50`),
   sendChat: (id: string, token: string, text: string) =>

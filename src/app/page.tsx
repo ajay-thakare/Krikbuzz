@@ -22,8 +22,8 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-6">
-      <h1 className="text-2xl font-bold">Krikbuzz Live</h1>
+    <main className="mx-auto w-full max-w-md px-4 py-6 lg:max-w-5xl">
+      <h1 className="text-2xl font-bold">Matches</h1>
       <p className="mb-4 text-sm text-gray-500">Live cricket, ball by ball.</p>
 
       {error && (
@@ -46,7 +46,7 @@ export default function Home() {
         <p className="text-gray-500">No matches yet.</p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="grid gap-3 lg:grid-cols-2">
         {matches?.map((m) => {
           const cur = m.innings.at(-1);
           return (

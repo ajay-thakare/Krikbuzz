@@ -15,7 +15,7 @@ export default function ChatPanel({
   loadError: boolean;
   onSent: (m: ChatMessage[]) => void;
 }) {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, openLogin } = useAuth();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,9 +118,13 @@ export default function ChatPanel({
           </button>
         </form>
       ) : (
-        <p className="mt-3 text-sm text-gray-600">
-          Log in under “Predict the over” to join the chat.
-        </p>
+        <button
+          type="button"
+          onClick={openLogin}
+          className="mt-3 w-full rounded-lg border border-gray-300 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          Log in to chat
+        </button>
       )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-700">

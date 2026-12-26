@@ -8,7 +8,6 @@ import {
   type PredictionWindow,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import AuthPanel from "@/components/AuthPanel";
 
 const BUCKETS = ["0-5", "6-10", "11+"] as const;
 
@@ -27,7 +26,7 @@ export default function PredictionPanel({
   matchId: string;
   lastSeq: number;
 }) {
-  const { user, token, ready, logout } = useAuth();
+  const { user, token, ready, logout, openLogin } = useAuth();
   const [win, setWin] = useState<PredictionWindow | null>(null);
   const [mine, setMine] = useState<MyPrediction[]>([]);
   const [loadError, setLoadError] = useState(false);
@@ -109,22 +108,21 @@ export default function PredictionPanel({
       aria-label="Predictions"
       className="mt-5 rounded-2xl border border-gray-200 bg-white p-4"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Predict the over</h2>
-        {user && (
-          <span className="text-xs text-gray-600">
-            {user.name} ·{" "}
-            <button onClick={logout} className="text-blue-700 underline">
-              Log out
-            </button>
-          </span>
-        )}
-      </div>
+      <h2 className="text-lg font-semibold">Predict the over</h2>
 
       {!ready && <p className="mt-2 text-sm text-gray-500">Loading…</p>}
       {ready && !user && (
-        <div className="mt-3">
-          <AuthPanel />
+        <div className="mt-2">
+          <p className="text-sm text-gray-600">
+            Guess the runs in each over and climb the leaderboard.
+          </p>
+          <button
+            type="button"
+            onClick={openLogin}
+            className="mt-3 w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Log in to predict
+          </button>
         </div>
       )}
 

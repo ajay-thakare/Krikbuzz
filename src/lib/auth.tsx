@@ -19,6 +19,9 @@ type Ctx = State & {
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  loginOpen: boolean; //login sheet
+  openLogin: () => void;
+  closeLogin: () => void;
 };
 
 const AuthContext = createContext<Ctx | null>(null);
@@ -26,6 +29,9 @@ const AuthContext = createContext<Ctx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ token: null, user: null });
   const [ready, setReady] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const openLogin = useCallback(() => setLoginOpen(true), []);
+  const closeLogin = useCallback(() => setLoginOpen(false), []);
 
   const persist = useCallback((s: State) => {
     setState(s);
@@ -61,7 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const accept = useCallback(
-    (r: AuthResult) => persist({ token: r.token, user: r.user }),
+    (r: AuthResult) => {
+      persist({ token: r.token, user: r.user });
+      setLoginOpen(false);
+    },
     [persist],
   );
 
@@ -74,8 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signup: async (name, email, password) =>
         accept(await api.signup({ name, email, password })),
       logout: () => persist({ token: null, user: null }),
+      loginOpen,
+      openLogin,
+      closeLogin,
     }),
-    [state, ready, accept, persist],
+    [state, ready, accept, persist, loginOpen, openLogin, closeLogin],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

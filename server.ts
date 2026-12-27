@@ -45,7 +45,7 @@ app.prepare().then(() => {
 
   server.listen(port, "0.0.0.0", () => {
     console.log(
-      `> Ready on http://0.0.0.0:${port} (${dev ? "dev" : "production"})`,
+      `> Ready on http://localhost:${port} (${dev ? "dev" : "production"})`,
     );
   });
 

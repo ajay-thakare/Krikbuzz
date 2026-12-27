@@ -1,4 +1,4 @@
-import { askGemini } from "../ai/gemini";
+import { askGemini, backgroundModel } from "../ai/gemini";
 import type { BallDto } from "../matches/ball-dto";
 
 const TIMEOUT_MS = 10_000;
@@ -37,7 +37,7 @@ export function createCommentator(opts: {
   ask?: typeof askGemini;
   everyMs?: number;
 }) {
-  const { publish, ask = askGemini, everyMs = 12_000 } = opts;
+  const { publish, ask = askGemini, everyMs = 30_000 } = opts;
   let queue: BallDto[] = [];
   let timer: NodeJS.Timeout | null = null;
   let busy = false;
@@ -60,7 +60,12 @@ export function createCommentator(opts: {
         extraType: b.extraType,
         wicket: b.wicket ? b.wicketType : null,
       }));
-      const reply = await ask(SYSTEM, JSON.stringify(facts), TIMEOUT_MS);
+      const reply = await ask(
+        SYSTEM,
+        JSON.stringify(facts),
+        TIMEOUT_MS,
+        backgroundModel(),
+      );
       if (reply)
         for (const line of parseLines(reply, balls)) await publish(line);
     } catch (e) {

@@ -1,4 +1,4 @@
-import { askGemini } from "../ai/gemini";
+import { askGemini, backgroundModel } from "../ai/gemini";
 import { playerStats, type StatBall, type StatInnings } from "../ask/answer";
 import { calcRunRate, formatOvers } from "../matches/scoreboard";
 
@@ -87,6 +87,7 @@ export async function writeHighlights(i: SummaryInnings, ask = askGemini) {
       SYSTEM,
       facts.map((f, n) => `${n}: ${f}`).join("\n"),
       10_000,
+      backgroundModel(),
     );
     if (!reply) throw new Error("no reply");
     const items: { fact: number; text: string }[] = JSON.parse(

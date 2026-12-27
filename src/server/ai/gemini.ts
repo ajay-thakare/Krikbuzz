@@ -1,4 +1,6 @@
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+export const backgroundModel = () =>
+  process.env.GEMINI_BACKGROUND_MODEL || "gemini-3.5-flash-lite";
 const SAFETY_STOPS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"];
 
 // One plain REST call to Gemini. Returns the reply text, or null when Google's
@@ -8,11 +10,11 @@ export async function askGemini(
   system: string,
   prompt: string,
   timeoutMs: number,
+  modelOverride?: string,
 ): Promise<string | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-
+  const model = modelOverride || process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {

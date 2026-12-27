@@ -2,7 +2,7 @@ import { askGemini, backgroundModel } from "../ai/gemini";
 import type { BallDto } from "../matches/ball-dto";
 
 const TIMEOUT_MS = 10_000;
-const MAX_BATCH = 10;
+const MAX_BATCH = 20;
 const BACKOFF_MS = 60_000;
 
 const SYSTEM = `You write live cricket commentary.

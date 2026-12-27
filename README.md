@@ -28,18 +28,19 @@ Run only one simulator per database.
 
 ## Feature status
 
-| Requirement        | Status    | Notes                                                                                                                  |
-| ------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| M1 Auth and roles  | Done      | JWT; role is checked on the server                                                                                     |
-| M2 Live feed       | Done      | Sequenced deliveries, scoreboard                                                                                       |
-| M3 Realtime        | Done      | WebSocket with catch-up from the last `seq`                                                                            |
-| M4 Predictions     | Done      | Locking, scoring, leaderboard                                                                                          |
-| M5 Fan chat        | Done      | 5 per 10 s; word list and Gemini moderation (422)                                                                      |
-| M6a AI commentary  | Partial   | Every new ball gets an instant template line. Gemini rewrites it in batches while someone is watching and quota allows |
-| M6b Ask the match  | Done      | Gemini picks the question type; code computes the answer                                                               |
-| M7 Product quality | Done      | Mobile layout, loading/empty/error states, ARIA labels                                                                 |
-| G1 Redis scaling   | Not built |                                                                                                                        |
-| G2 Innings summary | Done      | 3 highlights; Gemini words facts computed from the balls, with a plain-fact fallback                                   |
+| Requirement        | Status    | Notes                                                                                                                                                 |
+| ------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Auth and roles  | Done      | JWT; role is checked on the server                                                                                                                    |
+| M2 Live feed       | Done      | Sequenced deliveries, scoreboard                                                                                                                      |
+| M3 Realtime        | Done      | WebSocket with catch-up from the last `seq`                                                                                                           |
+| M4 Predictions     | Done      | Locking, scoring, leaderboard                                                                                                                         |
+| M5 Fan chat        | Done      | 5 per 10 s; word list and Gemini moderation (422)                                                                                                     |
+| M6a AI commentary  | Done      | Every ball gets a line at once; Gemini rewrites balls bowled while someone is watching, within about 30 s. Others keep the template line (free quota) |
+| M6b Ask the match  | Done      | Gemini picks the question type; code computes the answer                                                                                              |
+| M7 Product quality | Done      | Mobile layout, loading/empty/error states, ARIA labels                                                                                                |
+| G1 Redis scaling   | Not built |                                                                                                                                                       |
+| G2 Innings summary | Done      | 3 highlights; Gemini words facts computed from the balls, with a plain-fact fallback                                                                  |
+| Bonus: voice Ask   | Done      | Browser speech recognition, where supported                                                                                                           |
 
 ## API
 

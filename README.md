@@ -39,7 +39,7 @@ Run only one simulator per database.
 | M6b Ask the match  | Done      | Gemini picks the question type; code computes the answer                                                               |
 | M7 Product quality | Done      | Mobile layout, loading/empty/error states, ARIA labels                                                                 |
 | G1 Redis scaling   | Not built |                                                                                                                        |
-| G2 Innings summary | Not built |                                                                                                                        |
+| G2 Innings summary | Done      | 3 highlights; Gemini words facts computed from the balls, with a plain-fact fallback                                   |
 
 ## API
 
@@ -55,23 +55,25 @@ Run only one simulator per database.
 | `POST /api/matches/:id/ask`                             | none      |
 | `POST /api/matches/:id/simulate`                        | admin     |
 | WebSocket `/ws?matchId=&since=`                         | none      |
+| `GET /api/matches/:id/scoreboard`                       | none      |
+| `GET /api/matches/:id/summary`                          | none      |
 
 ## Tests
 
 `npm test` runs the unit tests. With the server running: `npm run test:live`,
-`test:chat`, `test:moderation`, `test:commentary`, `test:ask`.
+`test:chat`, `test:moderation`, `test:commentary`, `test:ask`, `test:summary`, `test:simulate` (needs `ADMIN_EMAIL` and `ADMIN_PASSWORD`).
 Set `BASE_URL` and `WS_URL` to test a deployed copy.
 
 ## Known limitations
 
-- `simulate` checks the admin role but does not yet control the simulator.
 - One server instance only: WebSocket rooms and rate limits are in memory.
 - If Gemini is unavailable, moderation still blocks listed words but lets subtler abuse through.
 - Old demo innings are never deleted, so the database keeps growing.
+- The Gemini free tier allows limited requests per day. Moderation and Ask switch to a second model on quota errors; commentary and summaries fall back to templates and plain facts.
 
 ## AI usage log
 
-| Tool                       | Used for                                                                                       | How it was checked                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Claude (Anthropic)         | Code for chat, moderation, commentary, Ask the match and their tests; debugging; documentation | Applied by hand, then run locally and against the live site |
-| Google Gemini (in the app) | Moderation, commentary, question classification                                                | `test:moderation`, `test:commentary`, `test:ask`            |
+| Tool                       | Used for                                                                                                            | How it was checked                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Claude (Anthropic)         | Code for chat, moderation, commentary, Ask the match, innings summary, UI and their tests; debugging; documentation | Applied by hand, then run locally and against the live site |
+| Google Gemini (in the app) | Moderation, commentary, question classification                                                                     | `test:moderation`, `test:commentary`, `test:ask`            |

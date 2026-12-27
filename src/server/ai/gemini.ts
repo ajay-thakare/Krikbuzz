@@ -27,6 +27,12 @@ export async function askGemini(
       signal: AbortSignal.timeout(timeoutMs),
     },
   );
+
+  // quota used up: fans' requests (no override) try the second model once
+  if (res.status === 429 && !modelOverride && model !== backgroundModel()) {
+    return askGemini(system, prompt, timeoutMs, backgroundModel());
+  }
+
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status} (model ${model})`);
 
   const data = (await res.json()) as {

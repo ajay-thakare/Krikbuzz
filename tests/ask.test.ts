@@ -90,3 +90,19 @@ test("falls back to keywords when the AI fails, and refuses when unsure", async 
   assert.equal(keywordQuery("Who will win?", game).intent, "unsupported");
   assert.equal(keywordQuery("How is the weather?", game).intent, "unsupported");
 });
+
+test("answers second place, not the top scorer", () => {
+  assert.match(
+    answer(game, { intent: "top_scorer", rank: 2 }),
+    /^Second highest scorer.*Vijay Das/,
+  );
+  assert.match(
+    answer(game, { intent: "top_scorer", rank: 3 }),
+    /no third highest scorer/,
+  );
+  assert.equal(keywordQuery("Who is the second top scorer?", game).rank, 2);
+});
+
+test("refuses a rank it cannot apply", () => {
+  assert.equal(answer(game, { intent: "score", rank: 2 }), REFUSAL);
+});

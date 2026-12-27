@@ -30,6 +30,15 @@ async function main() {
       r.answer,
     );
   }
+
+  const top = await ask("Who is the top scorer?");
+  const second = await ask("Who is the second top scorer?");
+  check(
+    "second top scorer is a different answer",
+    /^(Second highest|There is no second|No balls)/.test(second.answer),
+    `${top.answer}\n      ${second.answer}`,
+  );
+
   for (const q of [
     "Who will win the match?",
     "What is the weather in Mumbai?",

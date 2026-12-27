@@ -37,6 +37,7 @@ export type Query = {
   intent: (typeof INTENTS)[number];
   player?: string | null;
   team?: string | null;
+  rank?: number | null;
 };
 
 export const REFUSAL =
@@ -45,6 +46,15 @@ export const REFUSAL =
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const sum = <T>(items: T[], f: (t: T) => number) =>
   items.reduce((n, t) => n + f(t), 0);
+
+const ORDINAL = ["", "", "Second", "Third", "Fourth", "Fifth"];
+
+function nthBest<T>(items: T[], value: (t: T) => number, rank: number): T[] {
+  const places = [...new Set(items.map(value).filter((v) => v > 0))].sort(
+    (a, b) => b - a,
+  );
+  return items.filter((t) => value(t) === places[rank - 1]);
+}
 
 function totals(i: StatInnings) {
   return {
@@ -100,6 +110,12 @@ export function playerStats(game: Game) {
 export function answer(game: Game, q: Query): string {
   if (q.intent === "unsupported") return REFUSAL;
 
+  const rank = q.rank ?? 1;
+  const ranked = q.intent === "top_scorer" || q.intent === "top_wicket_taker";
+  // refuse rather than silently answer a different question
+  if (!Number.isInteger(rank) || rank < 1 || rank > 5 || (rank > 1 && !ranked))
+    return REFUSAL;
+
   const team = q.team
     ? game.teams.find((t) => t.toLowerCase().includes(q.team!.toLowerCase()))
     : undefined;
@@ -130,19 +146,30 @@ export function answer(game: Game, q: Query): string {
     const batters = all.filter(
       (p) => p.faced > 0 && (!team || p.team === team),
     );
-    const best = Math.max(0, ...batters.map((p) => p.runs));
-    if (best === 0) return `No batter has scored a run yet${inGame}.`;
-    const names = batters.filter((p) => p.runs === best);
-    return `Top scorer${inGame}: ${names.map((p) => `${p.name} (${p.team}), ${p.runs} off ${plural(p.faced, "ball")}`).join("; ")}.`;
+
+    const names = nthBest(batters, (p) => p.runs, rank);
+    const title = rank === 1 ? "Top scorer" : `${ORDINAL[rank]} highest scorer`;
+
+    if (names.length === 0) {
+      return rank === 1
+        ? `No batter has scored a run yet${inGame}.`
+        : `There is no ${title.toLowerCase()} yet${inGame}.`;
+    }
+
+    return `${title}${inGame}: ${names.map((p) => `${p.name} (${p.team}), ${p.runs} off ${plural(p.faced, "ball")}`).join("; ")}.`;
   }
 
   if (q.intent === "top_wicket_taker") {
     // here the team is the bowling side
     const bowlers = all.filter((p) => !team || p.team === team);
-    const best = Math.max(0, ...bowlers.map((p) => p.wickets));
-    if (best === 0) return `No bowler has taken a wicket yet${inGame}.`;
-    const names = bowlers.filter((p) => p.wickets === best);
-    return `Most wickets${inGame}: ${names.map((p) => `${p.name} (${p.team}), ${p.wickets} for ${plural(p.conceded, "run")}`).join("; ")}.`;
+    const names = nthBest(bowlers, (p) => p.wickets, rank);
+    const title = rank === 1 ? "Most wickets" : `${ORDINAL[rank]} most wickets`;
+    if (names.length === 0) {
+      return rank === 1
+        ? `No bowler has taken a wicket yet${inGame}.`
+        : `There is no ${title.toLowerCase()} yet${inGame}.`;
+    }
+    return `${title}${inGame}: ${names.map((p) => `${p.name} (${p.team}), ${p.wickets} for ${plural(p.conceded, "run")}`).join("; ")}.`;
   }
 
   if (q.intent === "player") {
